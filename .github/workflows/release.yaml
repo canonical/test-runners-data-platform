@@ -1,0 +1,57 @@
+# Copyright 2023 Canonical Ltd.
+# See LICENSE file for licensing details.
+name: Release to Charmhub
+
+on:
+  push:
+    branches:
+      - dpe-11996-pg14-rehearsal
+
+jobs:
+  ci-tests:
+    if: github.repository == 'canonical/test-runners-data-platform'
+    name: Tests
+    uses: $/.github/workflows/ci.yaml
+    secrets:
+      AWS_ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY }}
+      AWS_SECRET_KEY: ${{ secrets.AWS_SECRET_KEY }}
+      GCP_ACCESS_KEY: ${{ secrets.GCP_ACCESS_KEY }}
+      GCP_SECRET_KEY: ${{ secrets.GCP_SECRET_KEY }}
+      UBUNTU_PRO_TOKEN: ${{ secrets.UBUNTU_PRO_TOKEN }}
+      LANDSCAPE_ACCOUNT_NAME: ${{ secrets.LANDSCAPE_ACCOUNT_NAME }}
+      LANDSCAPE_REGISTRATION_KEY: ${{ secrets.LANDSCAPE_REGISTRATION_KEY }}
+    permissions:
+      contents: write  # Needed for Allure Report
+    cache-mode: none
+
+  release-kubernetes:
+    if: github.repository == 'canonical/test-runners-data-platform'
+    name: Release charm | kubernetes
+    needs:
+      - ci-tests
+    uses: canonical/data-platform-workflows/.github/workflows/release_charm_edge.yaml@v56.0.0
+    with:
+      track: latest
+      artifact-prefix: ${{ needs.ci-tests.outputs.artifact-prefix }}
+      path-to-charm-directory: kubernetes
+    secrets:
+      charmhub-token: ${{ secrets.CHARMHUB_TOKEN_DPE_11996 }}
+    permissions:
+      contents: write  # Needed to create git tags
+    cache-mode: none
+
+  release-machines:
+    if: github.repository == 'canonical/test-runners-data-platform'
+    name: Release charm | machines
+    needs:
+      - ci-tests
+    uses: canonical/data-platform-workflows/.github/workflows/release_charm_edge.yaml@v56.0.0
+    with:
+      track: latest
+      artifact-prefix: ${{ needs.ci-tests.outputs.artifact-prefix }}
+      path-to-charm-directory: machines
+    secrets:
+      charmhub-token: ${{ secrets.CHARMHUB_TOKEN_DPE_11996 }}
+    permissions:
+      contents: write  # Needed to create git tags
+    cache-mode: none
